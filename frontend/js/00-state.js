@@ -90,6 +90,8 @@ function readUserId(token) {
 let accessToken = sessionStorage.getItem(TOKEN_KEY);
 let currentUserId = accessToken ? readUserId(accessToken) : null;
 let currentUsername = "";
+let currentUserProfile = null;
+let profileMediaByUserId = new Map();
 let followedUsernames = new Set();
 let followers = [];
 let following = [];

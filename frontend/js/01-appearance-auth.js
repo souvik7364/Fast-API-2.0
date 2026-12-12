@@ -112,7 +112,10 @@ async function login(email, password) {
 }
 
 async function showApp(email) {
-  const profile = await request("/users/me");
+  let profile = await request("/users/me");
+  profile = await migrateLocalProfileMedia(profile);
+  currentUserProfile = profile;
+  rememberProfileMedia(profile);
   currentUserId = Number(profile.id);
   currentUsername = profile.username;
   try {
@@ -138,7 +141,7 @@ async function showApp(email) {
   elements.accountUsername.textContent = `@${profile.username}`;
   elements.accountEmail.textContent = profile.email || email;
   elements.sidebarUsername.textContent = `@${profile.username}`;
-  setAvatar(elements.sidebarAvatar, profile.id, profile.username);
+  setAvatar(elements.sidebarAvatar, profile.id, profile.username, profile.profile_picture || "");
   elements.sidebarEmail.textContent = profile.email || email;
   elements.sidebarAbout.textContent = profile.about || "No about text yet. Add a short introduction in your profile settings.";
   elements.userSearchForm.hidden = false;
@@ -168,6 +171,8 @@ function logout(message = "") {
   accessToken = null;
   currentUserId = null;
   currentUsername = "";
+  currentUserProfile = null;
+  profileMediaByUserId = new Map();
   followedUsernames = new Set();
   followers = [];
   following = [];

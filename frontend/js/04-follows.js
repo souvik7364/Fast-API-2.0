@@ -29,7 +29,8 @@ function renderConnections() {
   for (const user of users) {
     const row = makeElement("div", "connection-row");
     const avatar = makeElement("span", "connection-avatar");
-    setAvatar(avatar, user.id, user.username);
+    rememberProfileMedia(user);
+    setAvatar(avatar, user.id, user.username, user.profile_picture || "");
     const identity = makeElement("button", "connection-username profile-link", `@${user.username}`);
     identity.type = "button";
     identity.addEventListener("click", () => openPublicProfile(user.username));

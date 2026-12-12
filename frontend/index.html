@@ -8,15 +8,15 @@
     <link rel="icon" type="image/svg+xml" href="chitthi-icon.svg?v=postcard-20261008">
     <link rel="stylesheet" href="styles.css?v=chitthi-delete-post-20261009">
     <!-- Ordered classic scripts share the existing app state; keep defer and this order. -->
-    <script src="./config.js?v=20261009-api-config" defer></script>
-    <script src="./js/00-state.js?v=20261009-api-config" defer></script>
-    <script src="./js/01-appearance-auth.js?v=20261009-api-config" defer></script>
-    <script src="./js/02-profile-media.js?v=20261009" defer></script>
-    <script src="./js/03-posts.js?v=20261009-delete-post" defer></script>
-    <script src="./js/04-follows.js?v=20261009" defer></script>
-    <script src="./js/05-replies-feed.js?v=20261009-infinite-scroll" defer></script>
-    <script src="./js/06-profiles.js?v=20261009-infinite-scroll" defer></script>
-    <script src="./js/07-ui-events.js?v=20261009-infinite-scroll-v2" defer></script>
+    <script src="./config.js?v=20261213-shared-media-admin" defer></script>
+    <script src="./js/00-state.js?v=20261213-shared-media-admin" defer></script>
+    <script src="./js/01-appearance-auth.js?v=20261213-shared-media-admin" defer></script>
+    <script src="./js/02-profile-media.js?v=20261213-shared-media-admin" defer></script>
+    <script src="./js/03-posts.js?v=20261213-shared-media-admin" defer></script>
+    <script src="./js/04-follows.js?v=20261213-shared-media-admin" defer></script>
+    <script src="./js/05-replies-feed.js?v=20261213-shared-media-admin" defer></script>
+    <script src="./js/06-profiles.js?v=20261213-shared-media-admin" defer></script>
+    <script src="./js/07-ui-events.js?v=20261213-shared-media-admin" defer></script>
   </head>
   <body>
     <div class="page-shell">
@@ -198,7 +198,7 @@
               <button id="remove-profile-picture" class="profile-remove-button" type="button">Remove picture</button>
             </div>
           </div>
-          <p class="profile-picture-note">Saved in this browser for this account.</p>
+          <p class="profile-picture-note">Saved to your profile and visible to other users.</p>
           <label for="profile-cover-input">Profile background</label>
           <div class="profile-cover-control">
             <div id="profile-cover-preview" class="profile-cover-preview">Default profile background</div>
@@ -206,7 +206,7 @@
             <input id="profile-cover-input" class="visually-hidden" type="file" accept="image/*">
             <button id="remove-profile-cover" class="profile-remove-button" type="button">Remove background</button>
           </div>
-          <p class="profile-picture-note">This background is saved in this browser.</p>
+          <p class="profile-picture-note">Saved to your profile and visible to other users.</p>
           <label for="profile-about">About</label>
           <textarea id="profile-about" name="about" maxlength="280" rows="4" placeholder="A little about you"></textarea>
           <p id="profile-status" class="form-status" role="status" aria-live="polite"></p>

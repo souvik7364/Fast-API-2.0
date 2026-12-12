@@ -12,6 +12,9 @@ class UserOut(BaseModel):
     email: EmailStr
     username: str
     about: str
+    profile_picture: Optional[str] = None
+    profile_background: Optional[str] = None
+    is_admin: bool = False
     created_at: datetime
 
     class Config:
@@ -22,10 +25,15 @@ class UserPublic(BaseModel):
     id: int
     username: str
     about: str
+    profile_picture: Optional[str] = None
     created_at: datetime
 
     class Config:
         from_attributes = True
+
+
+class UserProfile(UserPublic):
+    profile_background: Optional[str] = None
 
 
 class FollowOut(BaseModel):
@@ -71,6 +79,16 @@ class UserUpdate(BaseModel):
         pattern=r"^[A-Za-z0-9_]+$",
     )
     about: Optional[str] = Field(default=None, max_length=280)
+    profile_picture: Optional[str] = Field(
+        default=None,
+        max_length=1_000_000,
+        pattern=r"^data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}$",
+    )
+    profile_background: Optional[str] = Field(
+        default=None,
+        max_length=1_000_000,
+        pattern=r"^data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}$",
+    )
 
 
 class UserLogin(BaseModel):

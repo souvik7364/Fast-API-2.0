@@ -50,3 +50,17 @@ def get_current_user(token: str = Depends(oauth2_scheme), db : Session = Depends
     if user is None:
         raise credentials_exception
     return user
+
+
+def is_admin_user(user: models.User) -> bool:
+    configured_admin_id = settings.admin_user_id.strip()
+    return bool(configured_admin_id) and str(user.id) == configured_admin_id
+
+
+def require_admin(current_user: models.User = Depends(get_current_user)) -> models.User:
+    if not is_admin_user(current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Administrator access is required",
+        )
+    return current_user

@@ -165,13 +165,15 @@ elements.profileForm.addEventListener("submit", async (event) => {
   status.textContent = "Saving profile…";
   submit.disabled = true;
   try {
+    const updates = { username, about };
+    if (profilePictureDraft !== null) updates.profile_picture = profilePictureDraft || null;
+    if (profileCoverDraft !== null) updates.profile_background = profileCoverDraft || null;
     const profile = await request("/users/me", {
       method: "PATCH",
-      body: { username, about },
+      body: updates,
     });
-    const previousUsername = currentUsername;
     currentUsername = profile.username;
-    saveProfileMediaDraft(previousUsername, profile.username);
+    saveProfileMediaDraft(profile);
     elements.accountUsername.textContent = `@${profile.username}`;
     elements.sidebarUsername.textContent = `@${profile.username}`;
     elements.sidebarEmail.textContent = profile.email || "";

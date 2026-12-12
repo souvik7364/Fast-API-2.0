@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     secret_key: str
     algorithm: str
     access_token_expire_minutes: int
+    admin_user_id: str = ""
 
     class Config:
         env_file = ".env"

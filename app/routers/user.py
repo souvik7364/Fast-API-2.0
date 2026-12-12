@@ -50,9 +50,14 @@ def create_user(user: schemas.UserCreate, db: Session = Depends(get_db)):
     return new_user
 
 
+def _my_profile_response(user: models.User) -> schemas.UserOut:
+    profile = schemas.UserOut.model_validate(user)
+    return profile.model_copy(update={"is_admin": oauth2.is_admin_user(user)})
+
+
 @router.get("/me", response_model=schemas.UserOut)
 def get_my_profile(current_user: models.User = Depends(oauth2.get_current_user)):
-    return current_user
+    return _my_profile_response(current_user)
 
 
 @router.patch("/me", response_model=schemas.UserOut)
@@ -84,6 +89,12 @@ def update_my_profile(
     if "about" in updates:
         current_user.about = updates["about"] or ""
 
+    if "profile_picture" in updates:
+        current_user.profile_picture = updates["profile_picture"]
+
+    if "profile_background" in updates:
+        current_user.profile_background = updates["profile_background"]
+
     try:
         db.commit()
         db.refresh(current_user)
@@ -94,7 +105,7 @@ def update_my_profile(
             detail="That username is already taken",
         ) from None
 
-    return current_user
+    return _my_profile_response(current_user)
 
 
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
@@ -103,6 +114,23 @@ def delete_my_account(
     current_user: models.User = Depends(oauth2.get_current_user),
 ):
     db.delete(current_user)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+def admin_delete_user(
+    user_id: int,
+    db: Session = Depends(get_db),
+    admin_user: models.User = Depends(oauth2.require_admin),
+):
+    user = db.query(models.User).filter(models.User.id == user_id).first()
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User does not exist",
+        )
+    db.delete(user)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -123,7 +151,7 @@ def search_users(
     )
 
 
-@router.get("/{username}", response_model=schemas.UserPublic)
+@router.get("/{username}", response_model=schemas.UserProfile)
 def get_user_by_username(username: str, db: Session = Depends(get_db)):
     user = db.query(models.User).filter(
         func.lower(models.User.username) == username.strip().lower()

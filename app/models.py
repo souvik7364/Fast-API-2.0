@@ -23,6 +23,8 @@ class User(Base):
     email = Column(String, nullable = False, unique = True)
     username = Column(String(30), nullable=False)
     about = Column(String(280), nullable=False, server_default=text("''"))
+    profile_picture = Column(Text, nullable=True)
+    profile_background = Column(Text, nullable=True)
     password = Column(String, nullable = False)
     created_at = Column(TIMESTAMP(timezone=True), nullable = False,  server_default = text('now()'))
 

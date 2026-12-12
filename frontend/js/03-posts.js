@@ -8,7 +8,8 @@ function createPostCard(row) {
   const author = makeElement("div", "author-block");
   const authorUsername = post.owner?.username || `user_${post.owner_id}`;
   const avatar = makeElement("span", "author-avatar");
-  setAvatar(avatar, post.owner_id, authorUsername);
+  rememberProfileMedia(post.owner);
+  setAvatar(avatar, post.owner_id, authorUsername, post.owner?.profile_picture || "");
   avatar.setAttribute("aria-hidden", "true");
   const authorInfo = makeElement("div", "author-info");
   const authorLink = makeElement("button", "author-email profile-link", `@${authorUsername}`);
@@ -20,7 +21,7 @@ function createPostCard(row) {
   );
   author.append(avatar, authorInfo);
   meta.append(author);
-  if (Number(post.owner_id) === Number(currentUserId)) {
+  if (Number(post.owner_id) === Number(currentUserId) || currentUserProfile?.is_admin) {
     const deleteButton = makeElement("button", "post-delete-button", "Delete");
     deleteButton.type = "button";
     deleteButton.setAttribute("aria-label", "Delete this post");

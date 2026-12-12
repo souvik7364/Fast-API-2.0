@@ -15,7 +15,8 @@ function renderUserSearchResults(users) {
     row.setAttribute("aria-label", `Open @${user.username}'s profile`);
     row.addEventListener("click", () => openPublicProfile(user.username));
     const avatar = makeElement("span", "user-result-avatar");
-    setAvatar(avatar, user.id, user.username);
+    rememberProfileMedia(user);
+    setAvatar(avatar, user.id, user.username, user.profile_picture || "");
     row.append(avatar, makeElement("span", "user-result-name", `@${user.username}`));
     results.append(row);
   }
@@ -49,7 +50,8 @@ function renderProfileConnections(users) {
   for (const user of users) {
     const row = makeElement("article", "profile-connection-row");
     const avatar = makeElement("span", "connection-avatar");
-    setAvatar(avatar, user.id, user.username);
+    rememberProfileMedia(user);
+    setAvatar(avatar, user.id, user.username, user.profile_picture || "");
     const identity = makeElement("button", "profile-connection-name", `@${user.username}`);
     identity.type = "button";
     identity.addEventListener("click", () => openPublicProfile(user.username));
@@ -165,6 +167,7 @@ async function openPublicProfile(username, trackHistory = true) {
     ]);
     if (activePublicProfile !== profile.username.toLowerCase()) return;
     publicProfileUser = profile;
+    rememberProfileMedia(profile);
     publicProfileFollowers = followersList;
     publicProfileFollowing = followingList;
     const isOwnProfile = Number(profile.id) === Number(currentUserId);
@@ -174,11 +177,11 @@ async function openPublicProfile(username, trackHistory = true) {
 
     const hero = makeElement("div", "profile-hero");
     const banner = makeElement("div", "profile-hero-banner");
-    const cover = localStorage.getItem(`${PROFILE_COVER_KEY}${profile.id}`) || "";
+    const cover = profile.profile_background || "";
     banner.classList.toggle("has-profile-cover", Boolean(cover));
     if (cover) banner.style.backgroundImage = `linear-gradient(rgba(20, 25, 35, .16), rgba(20, 25, 35, .16)), url("${cover}")`;
     const avatar = makeElement("span", "profile-large-avatar");
-    setAvatar(avatar, profile.id, profile.username);
+    setAvatar(avatar, profile.id, profile.username, profile.profile_picture || "");
     const identity = makeElement("div", "public-profile-identity");
     identity.append(
       makeElement("h1", "profile-display-name", profile.username),
@@ -192,6 +195,23 @@ async function openPublicProfile(username, trackHistory = true) {
       editButton.type = "button";
       editButton.addEventListener("click", openProfileEditor);
       header.append(editButton);
+    } else if (currentUserProfile?.is_admin) {
+      const deleteButton = makeElement("button", "button button-danger profile-follow-button", "Delete account");
+      deleteButton.type = "button";
+      deleteButton.addEventListener("click", async () => {
+        if (!window.confirm(`Permanently delete @${profile.username} and all of their posts and replies?`)) return;
+        deleteButton.disabled = true;
+        try {
+          await request(`/users/${profile.id}`, { method: "DELETE" });
+          profileHistory = [];
+          closePublicProfile();
+          showToast(`@${profile.username} and their content were deleted.`);
+        } catch (error) {
+          deleteButton.disabled = false;
+          showToast(error.message);
+        }
+      });
+      header.append(deleteButton);
     } else {
       const followButton = makeElement("button", "button button-primary profile-follow-button", "＋ Follow");
       followButton.type = "button";

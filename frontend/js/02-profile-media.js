@@ -20,17 +20,19 @@ function makeElement(tag, className, text) {
   return element;
 }
 
+function rememberProfileMedia(profile) {
+  if (profile?.id == null) return;
+  profileMediaByUserId.set(Number(profile.id), {
+    picture: profile.profile_picture || "",
+    background: profile.profile_background || "",
+  });
+}
+
 function setAvatar(element, userId, username, pictureOverride = undefined) {
   if (!element) return;
   const fallback = String(username || "?").replace(/^@/, "").slice(0, 1).toUpperCase() || "?";
   let picture = pictureOverride;
-  if (picture === undefined) {
-    picture = "";
-    try {
-      if (userId != null) picture = localStorage.getItem(`${PROFILE_PICTURE_KEY}${userId}`) || "";
-      if (!picture && username) picture = localStorage.getItem(`${PROFILE_PICTURE_USERNAME_KEY}${String(username).toLowerCase()}`) || "";
-    } catch { /* Use initials if browser storage is unavailable. */ }
-  }
+  if (picture === undefined) picture = profileMediaByUserId.get(Number(userId))?.picture || "";
   element.replaceChildren();
   element.classList.toggle("has-avatar-image", Boolean(picture));
   if (picture) {
@@ -50,7 +52,7 @@ function setAvatar(element, userId, username, pictureOverride = undefined) {
 
 function updateProfilePicturePreview(label = "Choose an image from your device") {
   const preview = document.querySelector("#profile-picture-preview");
-  const storedPicture = localStorage.getItem(`${PROFILE_PICTURE_KEY}${currentUserId}`) || "";
+  const storedPicture = currentUserProfile?.profile_picture || "";
   const picture = profilePictureDraft === null ? storedPicture : profilePictureDraft;
   setAvatar(preview, currentUserId, currentUsername, picture);
   const filename = document.querySelector("#profile-picture-filename");
@@ -64,8 +66,7 @@ function updateProfilePicturePreview(label = "Choose an image from your device")
 }
 
 function updateProfileCover(userId = currentUserId) {
-  const storedCover = localStorage.getItem(`${PROFILE_COVER_KEY}${userId}`) || "";
-  const cover = profileCoverDraft === null ? storedCover : profileCoverDraft;
+  const cover = profileCoverDraft === null ? (currentUserProfile?.profile_background || "") : profileCoverDraft;
   const preview = document.querySelector("#profile-cover-preview");
   if (preview) {
     preview.style.backgroundImage = cover ? `url("${cover}")` : "";
@@ -94,40 +95,60 @@ function openProfileEditor() {
 }
 
 function refreshCurrentUserAvatars() {
-  setAvatar(elements.sidebarAvatar, currentUserId, currentUsername);
+  rememberProfileMedia(currentUserProfile);
+  setAvatar(elements.sidebarAvatar, currentUserId, currentUsername, currentUserProfile?.profile_picture || "");
   document.querySelectorAll(".post-card").forEach((card) => {
     const owner = card.querySelector(".author-email")?.textContent?.replace(/^@/, "");
     if (owner?.toLowerCase() === currentUsername.toLowerCase()) {
-      setAvatar(card.querySelector(".author-avatar"), currentUserId, currentUsername);
+      setAvatar(card.querySelector(".author-avatar"), currentUserId, currentUsername, currentUserProfile?.profile_picture || "");
     }
   });
   if (activePublicProfile === currentUsername.toLowerCase()) {
-    setAvatar(elements.publicProfileCard.querySelector(".profile-large-avatar"), currentUserId, currentUsername);
+    setAvatar(elements.publicProfileCard.querySelector(".profile-large-avatar"), currentUserId, currentUsername, currentUserProfile?.profile_picture || "");
   }
 }
 
-function saveProfileMediaDraft(previousUsername, username) {
-  try {
-    if (profilePictureDraft !== null) {
-      localStorage.removeItem(`${PROFILE_PICTURE_USERNAME_KEY}${previousUsername.toLowerCase()}`);
-      localStorage.removeItem(`${PROFILE_PICTURE_USERNAME_KEY}${username.toLowerCase()}`);
-      if (profilePictureDraft) {
-        localStorage.setItem(`${PROFILE_PICTURE_KEY}${currentUserId}`, profilePictureDraft);
-        localStorage.setItem(`${PROFILE_PICTURE_USERNAME_KEY}${username.toLowerCase()}`, profilePictureDraft);
-      } else {
-        localStorage.removeItem(`${PROFILE_PICTURE_KEY}${currentUserId}`);
-      }
-    }
-    if (profileCoverDraft !== null) {
-      if (profileCoverDraft) localStorage.setItem(`${PROFILE_COVER_KEY}${currentUserId}`, profileCoverDraft);
-      else localStorage.removeItem(`${PROFILE_COVER_KEY}${currentUserId}`);
-    }
-  } catch (error) {
-    showToast(`Profile details saved, but browser storage could not save the image changes: ${error.message}`);
-  }
+function saveProfileMediaDraft(profile) {
+  currentUserProfile = profile;
+  rememberProfileMedia(profile);
   profilePictureDraft = null;
   profileCoverDraft = null;
   refreshCurrentUserAvatars();
+}
+
+async function migrateLocalProfileMedia(profile) {
+  const profileId = Number(profile?.id);
+  if (!profileId) return profile;
+  const pictureIdKey = `${PROFILE_PICTURE_KEY}${profileId}`;
+  const pictureUsernameKey = `${PROFILE_PICTURE_USERNAME_KEY}${String(profile.username || "").toLowerCase()}`;
+  const coverKey = `${PROFILE_COVER_KEY}${profileId}`;
+  let localPicture = "";
+  let localCover = "";
+  try {
+    localPicture = localStorage.getItem(pictureIdKey) || localStorage.getItem(pictureUsernameKey) || "";
+    localCover = localStorage.getItem(coverKey) || "";
+  } catch { return profile; }
+
+  const updates = {};
+  if (!profile.profile_picture && localPicture) updates.profile_picture = localPicture;
+  if (!profile.profile_background && localCover) updates.profile_background = localCover;
+  let syncedProfile = profile;
+  try {
+    if (Object.keys(updates).length) {
+      syncedProfile = await request("/users/me", { method: "PATCH", body: updates });
+      for (const [field, value] of Object.entries(updates)) {
+        if ((syncedProfile[field] || null) !== value) {
+          throw new Error("The backend has not finished updating for shared profile images.");
+        }
+      }
+    }
+    localStorage.removeItem(pictureIdKey);
+    localStorage.removeItem(pictureUsernameKey);
+    localStorage.removeItem(coverKey);
+  } catch (error) {
+    showToast(`Could not sync your old profile images: ${error.message}`);
+  }
+  return syncedProfile;
 }
 
 function readPostContent(rawContent) {
